@@ -1,6 +1,6 @@
 # Ado Digital // ASCII
 
-Animación de Ado formada por caracteres `0` y `1`, con música en bucle.
+Animación de Ado formada por caracteres `0` y `1`, con música en bucle. En pantallas amplias, el retrato aparece junto a un panel preparado para texto original; en móviles, el panel se apila sobre la imagen.
 
 ## Archivos
 

@@ -20,27 +20,105 @@
       margin: 0;
       display: grid;
       place-items: center;
-      overflow: hidden;
+      padding: clamp(16px, 3vw, 40px);
+      overflow-x: hidden;
       background: radial-gradient(ellipse at center, #10101b 0%, #040408 68%);
     }
 
     main {
-      width: min(100vw, 900px);
-      padding: 20px;
+      width: min(100%, 1600px);
       text-align: center;
     }
 
+    .page-header {
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #b6a2f5;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+    }
+
     h1 {
-      margin: 0 0 14px;
+      margin: 0;
       color: #f3f0ff;
       font-size: clamp(18px, 4vw, 26px);
       letter-spacing: 0.12em;
       text-shadow: 0 0 18px #9a72ff88;
     }
 
+    .experience {
+      display: grid;
+      grid-template-columns: minmax(250px, 0.58fr) minmax(0, 2fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .note-panel {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
+      padding: clamp(24px, 4vw, 48px);
+      border: 1px solid #9a72ff35;
+      border-radius: 12px;
+      background: linear-gradient(155deg, #151321 0%, #0a0910 72%);
+      box-shadow: 0 0 42px #754cff1c, inset 0 0 32px #754cff0c;
+      text-align: left;
+    }
+
+    .note-panel::before {
+      position: absolute;
+      z-index: -1;
+      top: -90px;
+      left: -100px;
+      width: 250px;
+      height: 250px;
+      border-radius: 50%;
+      background: #754cff18;
+      content: "";
+      filter: blur(35px);
+    }
+
+    .note-panel h2 {
+      margin: 8px 0 16px;
+      color: #f3f0ff;
+      font-size: clamp(24px, 3vw, 38px);
+      line-height: 1.15;
+      text-shadow: 0 0 20px #9a72ff40;
+    }
+
+    .note-copy {
+      max-width: 24ch;
+      margin: 0;
+      color: #b9b4c9;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .note-rule {
+      width: 42px;
+      height: 2px;
+      margin: 32px 0 16px;
+      background: #b6a2f5;
+      box-shadow: 0 0 12px #9a72ff;
+    }
+
+    .note-footer {
+      margin: 0;
+      color: #817a94;
+      font-size: 9px;
+      letter-spacing: 0.16em;
+    }
+
     .stage {
       position: relative;
       width: 100%;
+      min-width: 0;
       aspect-ratio: 850 / 750;
       overflow: hidden;
       border: 1px solid #9a72ff35;
@@ -95,17 +173,70 @@
     }
 
     .status:empty { display: none; }
+
+    @media (max-width: 900px) {
+      body {
+        place-items: start center;
+      }
+
+      .experience {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .note-panel {
+        min-height: 190px;
+      }
+
+      .note-panel h2 br {
+        display: none;
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 14px;
+      }
+
+      .page-header {
+        margin-bottom: 16px;
+      }
+
+      .experience {
+        gap: 14px;
+      }
+
+      .note-panel {
+        min-height: 160px;
+        padding: 22px;
+      }
+
+      .note-panel h2 {
+        margin-bottom: 8px;
+      }
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>ADO DIGITAL // ASCII</h1>
-    <section class="stage" aria-label="Animación digital de Ado">
-      <canvas id="scene" width="850" height="750" role="img" aria-label="Retrato animado formado por ceros y unos"></canvas>
-      <div class="start" id="start">
-        <button id="play" type="button">Iniciar con audio</button>
-        <p class="hint">Pulsa para comenzar la animación y reproducir la música.</p>
-        <p class="status" id="status" role="status"></p>
+    <header class="page-header">
+      <p class="eyebrow">VISUAL EXPERIENCE - 001</p>
+      <h1>ADO DIGITAL // ASCII</h1>
+    </header>
+    <section class="experience" aria-label="Animación digital de Ado">
+      <aside class="note-panel" aria-label="Espacio para añadir texto">
+        <p class="eyebrow">TU ESPACIO</p>
+        <h2>Un lugar<br> para tus palabras</h2>
+        <p class="note-copy">Añade aquí un texto original cuando quieras.</p>
+        <div class="note-rule" aria-hidden="true"></div>
+        <p class="note-footer">01 / DIGITAL MEMORY</p>
+      </aside>
+      <div class="stage">
+        <canvas id="scene" width="850" height="750" role="img" aria-label="Retrato animado formado por ceros y unos"></canvas>
+        <div class="start" id="start">
+          <button id="play" type="button">Iniciar con audio</button>
+          <p class="hint">Pulsa para comenzar la animación y reproducir la música.</p>
+          <p class="status" id="status" role="status"></p>
+        </div>
       </div>
     </section>
   </main>
