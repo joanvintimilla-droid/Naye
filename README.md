@@ -1,6 +1,6 @@
 # <3
 
-Animación de Ado formada por caracteres `0` y `1`, con música en bucle. El panel lateral visualiza las frecuencias del audio y muestra frases humorísticas originales que avanzan con los pulsos de graves; en móviles, se apila sobre la imagen.
+Animación de Ado formada por caracteres `0` y `1`, con música en bucle. El visualizador bajo la imagen reacciona al audio y permite pausar o reanudar la música; el diseño se adapta a móviles.
 
 ## Archivos
 
