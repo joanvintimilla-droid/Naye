@@ -64,11 +64,12 @@
       justify-content: center;
       overflow: hidden;
       padding: clamp(24px, 4vw, 48px);
-      border: 1px solid #9a72ff35;
+      border: 1px solid var(--border-glow, #9a72ff35);
       border-radius: 12px;
       background: linear-gradient(155deg, #151321 0%, #0a0910 72%);
-      box-shadow: 0 0 42px #754cff1c, inset 0 0 32px #754cff0c;
+      box-shadow: 0 0 var(--glow-radius, 42px) var(--glow-color, #754cff1c), inset 0 0 32px #754cff0c;
       text-align: left;
+      transition: border-color 120ms linear, box-shadow 120ms linear;
     }
 
     .note-panel::before {
@@ -98,6 +99,35 @@
       color: #b9b4c9;
       font-size: 14px;
       line-height: 1.8;
+    }
+
+    .visualizer {
+      width: min(100%, 300px);
+      margin-top: 28px;
+    }
+
+    .visualizer-bars {
+      display: flex;
+      height: 76px;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    .visualizer-bar {
+      flex: 1;
+      min-width: 3px;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(to top, #805cff, #e1d6ff);
+      box-shadow: 0 0 10px #9a72ff80;
+      opacity: 0.45;
+    }
+
+    .visualizer-caption {
+      margin: 10px 0 0;
+      color: #a99bc9;
+      font-size: 9px;
+      letter-spacing: 0.16em;
     }
 
     .note-rule {
@@ -225,8 +255,12 @@
     <section class="experience" aria-label="Animación digital de Ado">
       <aside class="note-panel" aria-label="Espacio para añadir texto">
         <p class="eyebrow">TU ESPACIO</p>
-        <h2>Un lugar<br> para tus palabras</h2>
-        <p class="note-copy">Añade aquí un texto original cuando quieras.</p>
+        <h2>El ritmo<br> cobra vida</h2>
+        <p class="note-copy">La música se transforma en pulsos de luz y movimiento.</p>
+        <div class="visualizer" role="img" aria-label="Visualizador reactivo al audio">
+          <div class="visualizer-bars" id="visualizer-bars" aria-hidden="true"></div>
+          <p class="visualizer-caption" id="visualizer-caption">ESPERANDO LA MÚSICA</p>
+        </div>
         <div class="note-rule" aria-hidden="true"></div>
         <p class="note-footer">01 / DIGITAL MEMORY</p>
       </aside>
@@ -248,11 +282,24 @@
     const music = document.querySelector("#music");
     const startPanel = document.querySelector("#start");
     const status = document.querySelector("#status");
+    const notePanel = document.querySelector(".note-panel");
+    const visualizerCaption = document.querySelector("#visualizer-caption");
+    const frequencyDataLength = 256;
     const cellSize = 8;
     const characters = "01";
+    const visualizerBars = Array.from({ length: 24 }, () => {
+      const element = document.createElement("span");
+      element.className = "visualizer-bar";
+      document.querySelector("#visualizer-bars").append(element);
+      return { element, level: 0 };
+    });
     let points = [];
     let startedAt = 0;
     let animationFrame;
+    let audioContext;
+    let analyser;
+    let frequencyData;
+    let musicSource;
 
     function prepareImage() {
       const margin = 30;
@@ -320,6 +367,72 @@
       animationFrame = requestAnimationFrame(draw);
     }
 
+    function startAudioVisualizer() {
+      if (!audioContext) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) {
+          throw new Error("El navegador no admite Web Audio.");
+        }
+
+        audioContext = new AudioContextClass();
+        analyser = audioContext.createAnalyser();
+        analyser.fftSize = frequencyDataLength;
+        analyser.smoothingTimeConstant = 0.78;
+        frequencyData = new Uint8Array(analyser.frequencyBinCount);
+        musicSource = audioContext.createMediaElementSource(music);
+        musicSource.connect(analyser);
+        analyser.connect(audioContext.destination);
+      }
+
+      return audioContext.resume();
+    }
+
+    function reportVisualizerError(error) {
+      visualizerCaption.textContent = "VISUALIZADOR NO DISPONIBLE";
+      console.error("No se pudo iniciar el visualizador de audio:", error);
+    }
+
+    function drawVisualizer() {
+      analyser.getByteFrequencyData(frequencyData);
+      const frequencyLimit = Math.floor(frequencyData.length * 0.8);
+
+      visualizerBars.forEach((bar, index) => {
+        const start = Math.floor((index / visualizerBars.length) ** 2 * frequencyLimit);
+        const end = Math.max(
+          start + 1,
+          Math.floor(((index + 1) / visualizerBars.length) ** 2 * frequencyLimit)
+        );
+        let total = 0;
+
+        for (let bin = start; bin < end; bin++) {
+          total += frequencyData[bin];
+        }
+
+        const energy = total / (end - start) / 255;
+        const response = energy > bar.level ? 0.58 : 0.18;
+        bar.level += (energy - bar.level) * response;
+        bar.element.style.height = `${5 + bar.level * 70}px`;
+        bar.element.style.opacity = `${0.35 + bar.level * 0.65}`;
+      });
+
+      let bassEnergy = 0;
+      for (let bin = 1; bin <= 5; bin++) {
+        bassEnergy += frequencyData[bin];
+      }
+      bassEnergy /= 5 * 255;
+      notePanel.style.setProperty("--glow-radius", `${24 + bassEnergy * 54}px`);
+      notePanel.style.setProperty(
+        "--glow-color",
+        `rgba(117, 76, 255, ${0.08 + bassEnergy * 0.32})`
+      );
+      notePanel.style.setProperty(
+        "--border-glow",
+        `rgba(154, 114, 255, ${0.25 + bassEnergy * 0.6})`
+      );
+
+      requestAnimationFrame(drawVisualizer);
+    }
+
     image.addEventListener("load", prepareImage);
     image.addEventListener("error", () => {
       status.textContent = "No se pudo cargar ado.png.";
@@ -327,15 +440,32 @@
     image.src = "./ado.png";
 
     document.querySelector("#play").addEventListener("click", async () => {
+      let visualizerReady = Promise.resolve(false);
+      try {
+        visualizerReady = startAudioVisualizer()
+          .then(() => true)
+          .catch((error) => {
+            reportVisualizerError(error);
+            return false;
+          });
+      } catch (error) {
+        reportVisualizerError(error);
+      }
+
       try {
         await music.play();
         startPanel.hidden = true;
         cancelAnimationFrame(animationFrame);
         startedAt = 0;
         animationFrame = requestAnimationFrame(draw);
+
+        if (await visualizerReady) {
+          visualizerCaption.textContent = "REACCIONANDO AL AUDIO";
+          requestAnimationFrame(drawVisualizer);
+        }
       } catch (error) {
-        status.textContent = "No se pudo reproducir ado.mp3. Comprueba el archivo y vuelve a intentarlo.";
-        console.error("No se pudo reproducir ado.mp3:", error);
+        status.textContent = "No se pudo iniciar ado.mp3. Comprueba el archivo y vuelve a intentarlo.";
+        console.error("No se pudo iniciar ado.mp3:", error);
       }
     });
   </script>

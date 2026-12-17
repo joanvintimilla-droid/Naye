@@ -1,6 +1,6 @@
 # <3
 
-Animación de Ado formada por caracteres `0` y `1`, con música en bucle. En pantallas amplias, el retrato aparece junto a un panel preparado para texto original; en móviles, el panel se apila sobre la imagen.
+Animación de Ado formada por caracteres `0` y `1`, con música en bucle. El panel lateral visualiza las frecuencias del audio; en móviles, se apila sobre la imagen.
 
 ## Archivos
 
