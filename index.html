@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#040408">
+  <title>Ado Digital // ASCII</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Consolas, "Courier New", monospace;
+      background: #040408;
+      color: #e8e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background: radial-gradient(ellipse at center, #10101b 0%, #040408 68%);
+    }
+
+    main {
+      width: min(100vw, 900px);
+      padding: 20px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      color: #f3f0ff;
+      font-size: clamp(18px, 4vw, 26px);
+      letter-spacing: 0.12em;
+      text-shadow: 0 0 18px #9a72ff88;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 850 / 750;
+      overflow: hidden;
+      border: 1px solid #9a72ff35;
+      border-radius: 12px;
+      background: #040408;
+      box-shadow: 0 0 42px #754cff1c, inset 0 0 32px #754cff0c;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .start {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      gap: 12px;
+      padding: 24px;
+      background: #040408a8;
+      backdrop-filter: blur(3px);
+      transition: opacity 250ms ease;
+    }
+
+    .start[hidden] {
+      display: none;
+    }
+
+    button {
+      justify-self: center;
+      padding: 12px 20px;
+      border: 1px solid #c1a8ff;
+      border-radius: 6px;
+      background: #754cff35;
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:hover, button:focus-visible {
+      background: #754cff70;
+      outline: 2px solid #c1a8ff;
+      outline-offset: 3px;
+    }
+
+    .hint, .status {
+      margin: 0;
+      color: #b9b4c9;
+      font-size: 13px;
+    }
+
+    .status:empty { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>ADO DIGITAL // ASCII</h1>
+    <section class="stage" aria-label="Animación digital de Ado">
+      <canvas id="scene" width="850" height="750" role="img" aria-label="Retrato animado formado por ceros y unos"></canvas>
+      <div class="start" id="start">
+        <button id="play" type="button">Iniciar con audio</button>
+        <p class="hint">Pulsa para comenzar la animación y reproducir la música.</p>
+        <p class="status" id="status" role="status"></p>
+      </div>
+    </section>
+  </main>
+  <audio id="music" src="./ado.mp3" loop preload="auto"></audio>
+  <script>
+    const canvas = document.querySelector("#scene");
+    const context = canvas.getContext("2d");
+    const image = new Image();
+    const music = document.querySelector("#music");
+    const startPanel = document.querySelector("#start");
+    const status = document.querySelector("#status");
+    const cellSize = 8;
+    const characters = "01";
+    let points = [];
+    let startedAt = 0;
+    let animationFrame;
+
+    function prepareImage() {
+      const margin = 30;
+      const scale = Math.min(
+        (canvas.width - margin * 2) / image.naturalWidth,
+        (canvas.height - margin * 2) / image.naturalHeight
+      );
+      const columns = Math.max(1, Math.floor(image.naturalWidth * scale / cellSize));
+      const rows = Math.max(1, Math.floor(image.naturalHeight * scale / cellSize));
+      const smallCanvas = document.createElement("canvas");
+      smallCanvas.width = columns;
+      smallCanvas.height = rows;
+      const smallContext = smallCanvas.getContext("2d", { willReadFrequently: true });
+      smallContext.imageSmoothingEnabled = true;
+      smallContext.imageSmoothingQuality = "high";
+      smallContext.drawImage(image, 0, 0, columns, rows);
+
+      const pixels = smallContext.getImageData(0, 0, columns, rows).data;
+      const offsetX = Math.floor((canvas.width - columns * cellSize) / 2);
+      const offsetY = Math.floor((canvas.height - rows * cellSize) / 2);
+      points = [];
+
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < columns; x++) {
+          const index = (y * columns + x) * 4;
+          const red = pixels[index];
+          const green = pixels[index + 1];
+          const blue = pixels[index + 2];
+          const alpha = pixels[index + 3];
+          const brightness = (red + green + blue) / 3;
+
+          if (alpha > 120 && brightness > 15) {
+            points.push({
+              x: offsetX + x * cellSize,
+              y: offsetY + y * cellSize,
+              red,
+              green,
+              blue,
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        }
+      }
+    }
+
+    function draw(now) {
+      if (!startedAt) startedAt = now;
+      const time = (now - startedAt) / 1000;
+      const float = Math.sin(time * 1.1) * 10;
+
+      context.fillStyle = "#040408";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.font = "bold 10px Consolas, monospace";
+      context.textBaseline = "top";
+
+      for (const point of points) {
+        const character = Math.random() > 0.85
+          ? characters[Math.floor(Math.random() * characters.length)]
+          : characters[Math.floor(time * 3 + point.phase) % characters.length];
+        const offsetY = float + Math.sin(time * 2 + point.phase) * 1.5;
+        context.fillStyle = `rgb(${point.red} ${point.green} ${point.blue})`;
+        context.fillText(character, point.x, point.y + offsetY);
+      }
+
+      animationFrame = requestAnimationFrame(draw);
+    }
+
+    image.addEventListener("load", prepareImage);
+    image.addEventListener("error", () => {
+      status.textContent = "No se pudo cargar ado.png.";
+    });
+    image.src = "./ado.png";
+
+    document.querySelector("#play").addEventListener("click", async () => {
+      try {
+        await music.play();
+        startPanel.hidden = true;
+        cancelAnimationFrame(animationFrame);
+        startedAt = 0;
+        animationFrame = requestAnimationFrame(draw);
+      } catch (error) {
+        status.textContent = "No se pudo reproducir ado.mp3. Comprueba el archivo y vuelve a intentarlo.";
+        console.error("No se pudo reproducir ado.mp3:", error);
+      }
+    });
+  </script>
+</body>
+</html>
