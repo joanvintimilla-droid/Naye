@@ -8,7 +8,7 @@ pygame.init()
 pygame.mixer.init()
 ANCHO, ALTO = 850, 750
 pantalla = pygame.display.set_mode((ANCHO, ALTO))
-pygame.display.set_caption("Ado Digital // ASCII")
+pygame.display.set_caption("<3")
 reloj = pygame.time.Clock()
 
 ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ado.png")
